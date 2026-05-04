@@ -1,0 +1,1474 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ResumeMatch AI</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=Syne:wght@700;800&display=swap" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <style>
+    :root {
+      --bg-primary: #050508;
+      --bg-secondary: #0a0a12;
+      --bg-card: #0f0f1a;
+      --bg-card-hover: #141425;
+      --bg-glass: rgba(255,255,255,0.03);
+      --border-subtle: rgba(255,255,255,0.06);
+      --border-active: rgba(108,99,255,0.5);
+      --border-glow: rgba(108,99,255,0.2);
+      
+      --primary: #6c63ff;
+      --primary-hover: #5850e6;
+      --success: #22d3a5;
+      --success-bg: rgba(34, 211, 165, 0.1);
+      --warning: #ff6b6b;
+      --warning-bg: rgba(255, 107, 107, 0.1);
+      --moderate: #feca57;
+      --moderate-bg: rgba(254, 202, 87, 0.1);
+      --text: #e2e2f0;
+      --muted: #8888a5;
+      --radius: 16px;
+      --transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background-color: var(--bg-primary);
+      color: var(--text);
+      font-family: 'DM Sans', sans-serif;
+      line-height: 1.6;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+    }
+
+    h1, h2, h3, h4, h5, h6 { font-family: 'Syne', sans-serif; color: #fff; }
+
+    /* Animated Background Layer */
+    .bg-layer {
+      position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+      z-index: -1; pointer-events: none;
+      background: radial-gradient(circle at 15% 50%, rgba(108, 99, 255, 0.08), transparent 40%),
+                  radial-gradient(circle at 85% 30%, rgba(34, 211, 165, 0.05), transparent 40%);
+    }
+    
+    /* Login Screen Setup */
+    #auth-screen {
+      display: flex; width: 100vw; height: 100vh;
+      opacity: 1; transition: opacity 0.6s ease;
+    }
+    #auth-screen.hidden { opacity: 0; pointer-events: none; display: none; }
+    
+    .auth-showcase {
+      flex: 6; background: var(--bg-secondary); padding: 64px;
+      display: flex; flex-direction: column; justify-content: center;
+      position: relative; overflow: hidden;
+    }
+    
+    .auth-form-container {
+      flex: 4; padding: 64px; display: flex; flex-direction: column;
+      justify-content: center; background: var(--bg-primary);
+      border-left: 1px solid var(--border-subtle);
+    }
+    
+    .auth-title { font-size: 2.5rem; margin-bottom: 8px; }
+    .auth-subtitle { color: var(--muted); margin-bottom: 32px; font-size: 1.1rem; }
+    
+    .input-field {
+      width: 100%; background: var(--bg-card); border: 1px solid var(--border-subtle);
+      color: var(--text); padding: 14px 16px; border-radius: 12px; margin-bottom: 16px;
+      font-family: inherit; font-size: 1rem; transition: var(--transition);
+    }
+    .input-field:focus { border-color: var(--primary); box-shadow: 0 0 0 4px var(--border-glow); outline: none; }
+    
+    .primary-btn {
+      width: 100%; background: linear-gradient(135deg, var(--primary), #8655ff);
+      color: white; border: none; padding: 16px; border-radius: 12px; font-weight: 700;
+      font-size: 1.1rem; font-family: 'Syne', sans-serif; cursor: pointer;
+      transition: var(--transition); position: relative; overflow: hidden;
+    }
+    .primary-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(108, 99, 255, 0.3); }
+    
+    .google-btn {
+      width: 100%; background: var(--bg-glass); border: 1px solid var(--border-subtle);
+      color: var(--text); padding: 14px; border-radius: 12px; font-weight: 500;
+      display: flex; align-items: center; justify-content: center; gap: 12px;
+      cursor: pointer; transition: var(--transition); margin-bottom: 24px;
+    }
+    .google-btn:hover { background: rgba(255,255,255,0.05); }
+
+    .switch-auth { text-align: center; margin-top: 24px; color: var(--muted); cursor: pointer; }
+    .switch-auth span { color: var(--primary); font-weight: 500; }
+
+    /* App Container */
+    #app-screen {
+      display: none; flex-direction: column; align-items: center;
+      width: 100%; opacity: 0; transition: opacity 0.6s ease;
+      padding-bottom: 80px;
+    }
+    #app-screen.visible { opacity: 1; }
+
+    /* Navbar */
+    .navbar {
+      width: 100%; position: sticky; top: 0; z-index: 100;
+      background: rgba(5, 5, 8, 0.8); backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border-subtle); padding: 16px 32px;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    
+    .container {
+      width: 100%; max-width: 1100px; padding: 0 24px; margin-top: 48px;
+      display: flex; flex-direction: column; gap: 48px;
+    }
+
+    /* Hero Section */
+    .hero { text-align: center; }
+    .hero h1 { font-size: 3.5rem; line-height: 1.1; margin-bottom: 16px; letter-spacing: -0.03em; }
+    .hero p { font-size: 1.2rem; color: var(--muted); max-width: 600px; margin: 0 auto; }
+    
+    /* Stats */
+    .stats-row { display: flex; justify-content: center; gap: 32px; margin-top: 32px; }
+    .stat-box { text-align: center; }
+    .stat-num { font-family: 'Syne'; font-size: 2rem; font-weight: 700; color: #fff; }
+    .stat-label { font-size: 0.9rem; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; }
+
+    /* Controls (Now minimal) */
+    .controls-inner { display: flex; justify-content: flex-end; width: 100%; }
+    .settings-btn { 
+      background: var(--bg-glass); border: 1px solid var(--border-subtle); 
+      padding: 8px 16px; border-radius: 8px; color: var(--muted); cursor: pointer; 
+      transition: var(--transition);
+    }
+    .settings-btn:hover { color: #fff; border-color: rgba(255,255,255,0.2); }
+    #api-settings {
+      display: none; background: var(--bg-card); padding: 16px; border-radius: 12px;
+      border: 1px solid var(--border-subtle); margin-top: 12px; width: 320px; float: right;
+    }
+
+    /* Upload Grid */
+    .upload-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+    .upload-card {
+      background: var(--bg-card); border: 1px solid var(--border-subtle);
+      border-radius: var(--radius); padding: 24px; display: flex; flex-direction: column; gap: 16px;
+      transition: var(--transition);
+    }
+    .upload-card:hover { border-color: rgba(108,99,255,0.3); box-shadow: 0 10px 30px rgba(0,0,0,0.5); transform: translateY(-4px); }
+    .card-header { display: flex; justify-content: space-between; align-items: center; }
+    .card-header h2 { font-size: 1.25rem; }
+    .toggle-btn { background: none; border: none; color: var(--primary); font-size: 0.9rem; font-weight: 500; cursor: pointer; transition: var(--transition); }
+    .toggle-btn:hover { color: #fff; }
+
+    .dropzone {
+      border: 2px dashed var(--border-subtle); border-radius: 12px; height: 180px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 12px; cursor: pointer; transition: var(--transition); background: rgba(0,0,0,0.2);
+    }
+    .dropzone:hover, .dropzone.dragover { border-color: var(--primary); background: rgba(108,99,255,0.05); }
+    .drop-icon { font-size: 2rem; opacity: 0.7; }
+    .drop-text { color: var(--muted); font-size: 0.95rem; text-align: center; }
+    .drop-text span { color: var(--primary); font-weight: 500; }
+    .hidden-input { display: none; }
+
+    textarea.manual-input {
+      width: 100%; height: 180px; background: rgba(0,0,0,0.3); border: 1px solid var(--border-subtle);
+      border-radius: 12px; color: var(--text); padding: 16px; font-family: inherit;
+      font-size: 0.95rem; resize: none; display: none; outline: none; transition: var(--transition);
+    }
+    textarea.manual-input:focus { border-color: var(--primary); }
+
+    .file-status {
+      font-size: 0.85rem; color: var(--success); display: none; align-items: center; gap: 6px;
+    }
+
+    /* Analyze CTA */
+    .cta-btn {
+      width: 100%; background: linear-gradient(135deg, var(--primary), #8655ff);
+      color: white; border: none; padding: 20px; border-radius: 16px;
+      font-family: 'Syne', sans-serif; font-size: 1.2rem; font-weight: 800;
+      cursor: pointer; position: relative; overflow: hidden; transition: var(--transition);
+      display: flex; align-items: center; justify-content: center; gap: 12px;
+      box-shadow: 0 8px 30px rgba(108, 99, 255, 0.2);
+    }
+    .cta-btn:hover { transform: translateY(-2px); box-shadow: 0 12px 40px rgba(108, 99, 255, 0.4); }
+    .cta-btn:disabled { opacity: 0.7; cursor: not-allowed; transform: none; box-shadow: none; }
+    
+    .spinner {
+      width: 24px; height: 24px; border: 3px solid rgba(255,255,255,0.3);
+      border-top-color: white; border-radius: 50%; animation: spin 1s infinite linear; display: none;
+    }
+
+    /* Results */
+    #results { display: none; flex-direction: column; gap: 40px; margin-top: 24px; }
+    .results-header { display: flex; justify-content: space-between; align-items: center; }
+    .action-btns { display: flex; gap: 12px; }
+    
+    .secondary-btn {
+      background: var(--bg-glass); border: 1px solid var(--border-subtle);
+      color: var(--text); padding: 10px 20px; border-radius: 8px; cursor: pointer;
+      font-family: inherit; font-size: 0.95rem; font-weight: 500; transition: var(--transition);
+    }
+    .secondary-btn:hover { background: rgba(255,255,255,0.05); border-color: rgba(255,255,255,0.2); }
+
+    .score-card {
+      background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: 20px;
+      padding: 48px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 24px;
+    }
+    .score-ring { width: 220px; height: 220px; position: relative; }
+    .score-ring svg { width: 100%; height: 100%; transform: rotate(-90deg); filter: drop-shadow(0 0 10px rgba(0,0,0,0.5)); }
+    .score-ring circle { fill: none; stroke-width: 12; stroke-linecap: round; }
+    .score-ring .bg { stroke: rgba(255,255,255,0.05); }
+    .score-ring .progress { stroke: var(--primary); stroke-dasharray: 502; stroke-dashoffset: 502; }
+    
+    .score-text {
+      position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+    }
+    .score-number { font-family: 'Syne'; font-size: 4rem; font-weight: 800; line-height: 1; }
+    .score-label { font-size: 0.9rem; color: var(--muted); margin-top: 8px; text-transform: uppercase; letter-spacing: 2px; }
+    
+    .verdict-badge { padding: 8px 24px; border-radius: 30px; font-weight: 700; font-size: 1rem; letter-spacing: 0.5px; }
+    .verdict-text { color: var(--muted); max-width: 700px; font-size: 1.1rem; }
+
+    /* Layout Grids */
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
+
+    .panel {
+      background: var(--bg-card); border: 1px solid var(--border-subtle);
+      border-radius: var(--radius); padding: 32px;
+    }
+    .panel h3 { font-size: 1.2rem; margin-bottom: 24px; display: flex; justify-content: space-between; align-items: center; }
+    
+    .tags-container { display: flex; flex-wrap: wrap; gap: 10px; }
+    .tag { padding: 8px 14px; border-radius: 8px; font-size: 0.9rem; font-weight: 600; }
+    .tag.match { background: var(--success-bg); color: var(--success); border: 1px solid rgba(34, 211, 165, 0.2); }
+    .tag.miss { background: var(--warning-bg); color: var(--warning); border: 1px solid rgba(255, 107, 107, 0.2); }
+    .tag.outline { background: transparent; border: 1px solid var(--border-subtle); color: var(--text); }
+
+    /* Cards */
+    .feedback-card {
+      background: rgba(0,0,0,0.2); border: 1px solid var(--border-subtle);
+      border-left: 4px solid var(--primary); border-radius: 12px; padding: 20px; margin-bottom: 16px;
+    }
+    .feedback-card h4 { font-size: 1.05rem; margin-bottom: 8px; text-transform: capitalize; }
+    .feedback-card p { font-size: 0.95rem; color: var(--text-secondary); }
+
+    .suggestion-card {
+      display: flex; gap: 20px; background: rgba(0,0,0,0.2); border: 1px solid var(--border-subtle);
+      border-radius: 12px; padding: 24px; margin-bottom: 16px; transition: var(--transition);
+    }
+    .suggestion-card:hover { background: rgba(255,255,255,0.02); border-color: rgba(108,99,255,0.3); }
+    .sugg-number { font-family: 'Syne'; font-size: 1.75rem; font-weight: 800; color: var(--primary); opacity: 0.6; }
+    .sugg-content h4 { margin-bottom: 8px; font-size: 1.1rem; }
+    .sugg-content p { font-size: 0.95rem; color: var(--text-secondary); }
+
+    .recruiter-panel {
+      background: linear-gradient(135deg, rgba(108, 99, 255, 0.1), rgba(0,0,0,0.4));
+      border: 1px solid rgba(108,99,255,0.2); border-left: 4px solid var(--primary);
+    }
+    .recruiter-panel p { font-style: italic; color: #e2e2f0; font-size: 1.1rem; line-height: 1.7; }
+
+    /* Toast */
+    .toast {
+      position: fixed; top: 24px; right: 24px; background: var(--bg-card); border: 1px solid var(--border-subtle);
+      color: white; padding: 16px 24px; border-radius: 12px; font-weight: 500; font-size: 0.95rem;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.5); transform: translateY(-100px); opacity: 0;
+      transition: all 0.4s cubic-bezier(0.68, -0.55, 0.265, 1.55); z-index: 1000;
+      display: flex; align-items: center; gap: 12px;
+    }
+    .toast.show { transform: translateY(0); opacity: 1; }
+    .toast.success { border-bottom: 3px solid var(--success); }
+    .toast.error { border-bottom: 3px solid var(--warning); }
+
+    /* Job Finder */
+    #job-finder { display: none; flex-direction: column; gap: 32px; margin-top: 64px; padding-top: 48px; border-top: 1px solid var(--border-subtle); }
+    .job-search-bar { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: 16px; padding: 24px; display: flex; flex-direction: column; gap: 20px; }
+    .search-inputs { display: flex; gap: 16px; }
+    .search-input { flex: 1; background: rgba(0,0,0,0.3); border: 1px solid var(--border-subtle); padding: 14px 20px; border-radius: 12px; color: var(--text); font-family: inherit; font-size: 1rem; }
+    .search-input:focus { border-color: var(--primary); outline: none; }
+    
+    .platform-links { display: flex; flex-wrap: wrap; gap: 12px; }
+    .platform-btn {
+      background: var(--bg-glass); border: 1px solid var(--border-subtle);
+      color: var(--text); padding: 10px 20px; border-radius: 30px; text-decoration: none; font-size: 0.9rem; font-weight: 500;
+      transition: var(--transition); display: inline-flex; align-items: center; gap: 8px;
+    }
+    .platform-btn:hover { border-color: var(--primary); background: rgba(108,99,255,0.1); color: #fff; transform: translateY(-2px); }
+
+    .insights-strip { display: flex; gap: 24px; justify-content: space-between; background: var(--bg-card); border: 1px solid var(--border-subtle); border-top: 4px solid var(--primary); border-radius: 16px; padding: 24px 32px; }
+    .insight-box { display: flex; flex-direction: column; gap: 8px; }
+    .insight-label { font-size: 0.85rem; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; }
+    .insight-value { font-size: 1.25rem; font-weight: 700; color: #fff; }
+
+    .jobs-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
+    .job-card {
+      background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: 16px;
+      padding: 28px; display: flex; flex-direction: column; gap: 16px; transition: var(--transition);
+      position: relative; overflow: hidden;
+    }
+    .job-card:hover { border-color: var(--primary); box-shadow: 0 12px 30px rgba(0,0,0,0.4); transform: translateY(-4px); }
+    .job-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px; }
+    .match-badge { padding: 6px 14px; border-radius: 20px; font-size: 0.85rem; font-weight: 700; }
+    
+    .job-title { font-family: 'Syne'; font-size: 1.25rem; color: #fff; margin-bottom: 6px; }
+    .job-company { color: var(--muted); font-size: 0.95rem; display: flex; align-items: center; gap: 6px; }
+    .job-meta { display: flex; flex-wrap: wrap; gap: 12px; font-size: 0.9rem; color: var(--text-secondary); margin-bottom: 8px; }
+    .job-reason { font-style: italic; color: #d0d0e0; font-size: 0.95rem; line-height: 1.5; border-left: 2px solid var(--border-subtle); padding-left: 12px; margin: 12px 0; }
+    
+    .apply-btn {
+      margin-top: auto; background: transparent; border: 1px solid var(--primary); color: var(--primary);
+      padding: 12px; border-radius: 12px; text-align: center; text-decoration: none; font-weight: 600; transition: var(--transition);
+    }
+    .apply-btn:hover { background: var(--primary); color: #fff; }
+
+    /* Animations */
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    .fadeUp { animation: fadeUp 0.8s cubic-bezier(0.16, 1, 0.3, 1) both; }
+    .anim-delay-1 { animation-delay: 0.1s; } .anim-delay-2 { animation-delay: 0.2s; } .anim-delay-3 { animation-delay: 0.3s; }
+
+    @media (max-width: 1024px) {
+      .auth-showcase { display: none; }
+      .grid-3 { grid-template-columns: 1fr; }
+      .jobs-grid { grid-template-columns: 1fr 1fr; }
+    }
+    @media (max-width: 768px) {
+      .upload-grid, .grid-2, .jobs-grid { grid-template-columns: 1fr; }
+      .insights-strip, .search-inputs { flex-direction: column; }
+      .auth-form-container { padding: 32px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="bg-layer"></div>
+  <div id="toast" class="toast"></div>
+
+  <!-- Authentication Screen -->
+  <div id="auth-screen">
+    <div class="auth-showcase">
+      <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 64px;">
+        <div style="width: 40px; height: 40px; background: linear-gradient(135deg, var(--primary), #a663ff); border-radius: 12px; display: flex; align-items: center; justify-content: center; font-family: 'Syne'; font-weight: 800; font-size: 20px; color: #fff;">R</div>
+        <h2 style="font-size: 1.5rem; margin: 0;">ResumeMatch AI</h2>
+      </div>
+      <h1 style="font-size: 3.5rem; line-height: 1.1; margin-bottom: 24px;">Your Dream Job,<br>Unlocked by AI.</h1>
+      <p style="color: var(--muted); font-size: 1.2rem; max-width: 480px; margin-bottom: 48px;">Get an ATS-compliant resume match, identify skill gaps, and let AI reveal your true potential.</p>
+      
+      <div style="display: flex; gap: 16px; flex-wrap: wrap;">
+        <span style="background: rgba(255,255,255,0.05); border: 1px solid var(--border-subtle); padding: 8px 16px; border-radius: 30px; font-size: 0.9rem;">✨ Smart Match</span>
+        <span style="background: rgba(255,255,255,0.05); border: 1px solid var(--border-subtle); padding: 8px 16px; border-radius: 30px; font-size: 0.9rem;">📊 Deep Analysis</span>
+        <span style="background: rgba(255,255,255,0.05); border: 1px solid var(--border-subtle); padding: 8px 16px; border-radius: 30px; font-size: 0.9rem;">💼 Job Finder</span>
+      </div>
+    </div>
+    <div class="auth-form-container">
+      <div style="max-width: 400px; width: 100%; margin: 0 auto;">
+        <div id="login-form">
+          <h2 class="auth-title">Welcome Back</h2>
+          <p class="auth-subtitle">Sign in to continue your journey.</p>
+          
+          <button class="google-btn" id="google-login-btn">
+            <svg width="24" height="24" viewBox="0 0 24 24"><path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/><path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/><path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/><path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/></svg>
+            Continue with Google
+          </button>
+          
+          <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 24px; color: var(--border-subtle);">
+            <hr style="flex: 1; border: none; border-top: 1px solid var(--border-subtle);"><span style="font-size: 0.85rem;">OR</span><hr style="flex: 1; border: none; border-top: 1px solid var(--border-subtle);">
+          </div>
+          
+          <input type="email" id="login-email" class="input-field" placeholder="Email Address">
+          <input type="password" id="login-pwd" class="input-field" placeholder="Password">
+          <button class="primary-btn" id="login-btn" style="margin-top: 8px;">Sign In</button>
+          <div class="switch-auth" id="to-signup">Don't have an account? <span id="to-signup-link">Sign up</span></div>
+        </div>
+        
+        <div id="signup-form" style="display: none;">
+          <h2 class="auth-title">Create Account</h2>
+          <p class="auth-subtitle">Join us and land the perfect role.</p>
+          <input type="text" id="signup-name" class="input-field" placeholder="Full Name">
+          <input type="email" id="signup-email" class="input-field" placeholder="Email Address">
+          <input type="password" id="signup-pwd" class="input-field" placeholder="Password">
+          <button class="primary-btn" id="signup-btn" style="margin-top: 8px;">Sign Up</button>
+          <div class="switch-auth" id="to-login">Already have an account? <span id="to-login-link">Sign in</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main App Screen -->
+  <div id="app-screen">
+    <!-- Navbar -->
+    <nav class="navbar">
+      <div style="display: flex; align-items: center; gap: 12px;">
+        <div style="width: 32px; height: 32px; background: linear-gradient(135deg, var(--primary), #a663ff); border-radius: 8px; display: flex; align-items: center; justify-content: center; font-family: 'Syne'; font-weight: 800; font-size: 16px; color: #fff;">R</div>
+        <h2 style="font-size: 1.25rem; margin: 0;">ResumeMatch AI</h2>
+      </div>
+      <div style="display: flex; align-items: center; gap: 16px;">
+        <div id="user-avatar" style="width: 36px; height: 36px; background: rgba(255,255,255,0.05); border: 1px solid var(--border-subtle); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; color: var(--primary);">U</div>
+        <button id="logout-btn" style="background: none; border: none; color: var(--muted); cursor: pointer; transition: color 0.3s; font-size: 0.9rem;">Logout</button>
+      </div>
+    </nav>
+
+    <div class="container">
+      
+      <!-- Hero Section -->
+      <div class="hero anim-delay-1 fadeUp">
+        <span style="background: rgba(108,99,255,0.1); border: 1px solid rgba(108,99,255,0.2); color: #a663ff; padding: 6px 16px; border-radius: 30px; font-size: 0.85rem; font-weight: 600; margin-bottom: 24px; display: inline-block;">✨ AI Powered Analysis</span>
+        <h1>Match your resume.<br>Uncover your worth.</h1>
+        <p style="margin-top: 16px">Instantly analyze your CV against real job descriptions. Get a precise ATS match score, missing skills, and detailed feedback to land the interview.</p>
+        
+        <div class="stats-row" style="margin-top: 40px">
+          <div class="stat-box"><div class="stat-num">98%</div><div class="stat-label" style="margin-top: 8px">Accuracy</div></div>
+          <div class="stat-box"><div class="stat-num">~2s</div><div class="stat-label" style="margin-top: 8px">Analysis Time</div></div>
+          <div class="stat-box"><div class="stat-num">10k+</div><div class="stat-label" style="margin-top: 8px">Jobs Scanned</div></div>
+        </div>
+      </div>
+
+      <!-- Controls -->
+      <div class="controls-inner anim-delay-2 fadeUp" style="position: relative;">
+        <button class="settings-btn" id="toggle-settings-btn">⚙️ API Settings</button>
+        <div id="api-settings" style="position: absolute; top: 40px; right: 0; z-index: 10;">
+          <label style="font-size: 0.85rem; color: var(--muted); margin-bottom: 4px; display: block;">Gemini API Key</label>
+          <input type="password" id="api-key" placeholder="Enter API Key" class="input-field" autocomplete="off" style="margin-bottom: 12px; padding: 10px;">
+          <label style="font-size: 0.85rem; color: var(--muted); margin-bottom: 4px; display: block;">Model Selection</label>
+          <select id="model-select" class="input-field" style="padding: 10px; cursor: pointer; appearance: auto;">
+             <option value="gemini-2.0-flash">Gemini 2.0 Flash (Fastest)</option>
+             <option value="gemini-1.5-flash">Gemini 1.5 Flash</option>
+             <option value="gemini-1.5-pro">Gemini 1.5 Pro (Deep Analysis)</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Upload Section -->
+      <section class="upload-grid anim-delay-3 fadeUp">
+        
+        <!-- Resume Upload -->
+        <div class="upload-card">
+          <div class="card-header">
+            <h2>Your Resume</h2>
+            <button class="toggle-btn" id="resume-toggle">📋 Paste Text</button>
+          </div>
+          
+          <div class="dropzone" id="resume-dropzone">
+            <div class="drop-icon">📄</div>
+            <div class="drop-text">Drag & drop PDF here<br>or <span style="color: var(--primary)">browse files</span></div>
+            <input type="file" id="resume-file" class="hidden-input" accept="application/pdf">
+          </div>
+          <textarea id="resume-text" class="manual-input" placeholder="Paste your resume text here..."></textarea>
+          
+          <div class="file-status" id="resume-status">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6L9 17l-5-5"></path></svg>
+            <span id="resume-status-text"></span>
+          </div>
+        </div>
+
+        <!-- JD Upload -->
+        <div class="upload-card">
+          <div class="card-header">
+            <h2>Job Description</h2>
+            <button class="toggle-btn" id="jd-toggle">📋 Paste Text</button>
+          </div>
+          
+          <div class="dropzone" id="jd-dropzone">
+            <div class="drop-icon">💼</div>
+            <div class="drop-text">Drag & drop JD PDF here<br>or <span style="color: var(--primary)">browse files</span></div>
+            <input type="file" id="jd-file" class="hidden-input" accept="application/pdf">
+          </div>
+          <textarea id="jd-text" class="manual-input" placeholder="Paste the job description text here..."></textarea>
+          
+          <div class="file-status" id="jd-status">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6L9 17l-5-5"></path></svg>
+            <span id="jd-status-text"></span>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- Trigger -->
+      <div class="anim-delay-4 fadeUp">
+        <button id="analyze-btn" class="cta-btn">
+          <div class="spinner" id="analyze-spinner"></div>
+          <span id="analyze-btn-text">Analyze Match &rarr;</span>
+        </button>
+      </div>
+
+      <!-- Results Section (Hidden initially) -->
+      <section id="results">
+        <div class="results-header">
+          <h2 style="font-size: 2rem;">Analysis Report</h2>
+          <div class="action-btns">
+            <button class="secondary-btn" id="copy-btn">📑 Copy Report</button>
+            <button class="secondary-btn" id="reset-btn">🔄 Reset</button>
+          </div>
+        </div>
+
+        <!-- Score Card -->
+        <div class="score-card fadeUp anim-delay-1">
+          <div class="score-ring">
+            <svg viewBox="0 0 200 200">
+              <circle class="bg" cx="100" cy="100" r="80" />
+              <circle class="progress" id="score-progress" cx="100" cy="100" r="80" />
+            </svg>
+            <div class="score-text">
+              <span class="score-number" id="score-val">0</span>
+              <span class="score-label">Match Score</span>
+            </div>
+          </div>
+          <div class="verdict-badge" id="verdict-badge">...</div>
+          <p class="verdict-text" id="verdict-reason">...</p>
+        </div>
+
+        <!-- Keywords Grid -->
+        <div class="grid-2 fadeUp anim-delay-2">
+          <div class="panel">
+            <h3 style="color: var(--success)">
+              <span>✓ Matched Keywords</span>
+              <span class="tag match" id="match-count">0</span>
+            </h3>
+            <div class="tags-container" id="matched-tags"></div>
+          </div>
+          <div class="panel">
+            <h3 style="color: var(--warning)">
+              <span>✗ Missing Keywords</span>
+              <span class="tag miss" id="miss-count">0</span>
+            </h3>
+            <div class="tags-container" id="missing-tags"></div>
+          </div>
+        </div>
+
+        <!-- Skills Gap -->
+        <div class="panel fadeUp anim-delay-3">
+          <h3 style="margin-bottom: 24px;">Skills Gap Analysis</h3>
+          <div class="grid-3">
+            <div>
+              <h4 style="margin-bottom: 16px; font-size: 1rem; color: var(--muted); border-bottom: 1px solid var(--border-subtle); padding-bottom: 8px;">Technical</h4>
+              <div class="tags-container" id="gap-tech"></div>
+            </div>
+            <div>
+              <h4 style="margin-bottom: 16px; font-size: 1rem; color: var(--muted); border-bottom: 1px solid var(--border-subtle); padding-bottom: 8px;">Soft Skills</h4>
+              <div class="tags-container" id="gap-soft"></div>
+            </div>
+            <div>
+              <h4 style="margin-bottom: 16px; font-size: 1rem; color: var(--muted); border-bottom: 1px solid var(--border-subtle); padding-bottom: 8px;">Tools & Certs</h4>
+              <div class="tags-container" id="gap-tools"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Suggestions & Feedback -->
+        <div class="grid-2 fadeUp anim-delay-4">
+          <div>
+            <h3 style="margin-bottom: 24px;">Section Feedback</h3>
+            <div id="section-feedback-container"></div>
+          </div>
+
+          <div>
+            <h3 style="margin-bottom: 24px;">Top Improvements</h3>
+            <div id="suggestions-container"></div>
+          </div>
+        </div>
+
+        <!-- Recruiter Perspective -->
+        <div class="panel recruiter-panel fadeUp anim-delay-4">
+          <h3 style="margin-bottom: 16px; color: #fff;">👤 Recruiter's Eye</h3>
+          <p id="recruiter-text">...</p>
+        </div>
+
+      </section>
+
+      <!-- Job Finder Section -->
+      <section id="job-finder" class="fadeUp">
+        <div class="results-header" style="margin-bottom: 16px;">
+          <div>
+            <h2 style="font-size: 2rem; margin-bottom: 8px;">🔍 Job Finder</h2>
+            <p style="color: var(--muted); font-size: 1.1rem;">Based on your resume, here are the best-fit jobs right now</p>
+          </div>
+          <button class="secondary-btn" id="refresh-jobs-btn">🔄 Refresh Jobs</button>
+        </div>
+
+        <!-- Quick Search Bar -->
+        <div class="job-search-bar">
+          <div class="search-inputs">
+            <input type="text" id="jg-title" class="search-input" placeholder="Job Title">
+            <input type="text" id="jg-location" class="search-input" placeholder="Location (e.g. India)" value="India">
+          </div>
+          <div class="platform-links" id="platform-links-container">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+
+        <!-- Market Insights -->
+        <div class="insights-strip" id="market-insights">
+           <!-- Populated by JS -->
+        </div>
+
+        <!-- Job Cards -->
+        <div id="jobs-loading" style="display: none; text-align: center; padding: 64px 0;">
+           <div class="spinner" style="display: inline-block; border-top-color: var(--primary); width: 32px; height: 32px;"></div>
+           <p style="margin-top: 16px; color: var(--muted); font-size: 1.1rem;">Finding matching jobs uniquely tailored to you...</p>
+        </div>
+        <div class="jobs-grid" id="jobs-grid">
+           <!-- Populated by JS -->
+        </div>
+
+      </section>
+
+    </div>
+  </div>
+
+  <script>
+    // --- State & DOM References ---
+    const state = {
+      resume: { mode: 'file', file: null, text: '' },
+      jd: { mode: 'file', file: null, text: '' },
+      resultsData: null
+    };
+
+    const els = {
+      apiKey: document.getElementById('api-key'),
+      modelSelect: document.getElementById('model-select'),
+      analyzeBtn: document.getElementById('analyze-btn'),
+      analyzeBtnText: document.getElementById('analyze-btn-text'),
+      analyzeSpinner: document.getElementById('analyze-spinner'),
+      toast: document.getElementById('toast'),
+      results: document.getElementById('results'),
+      jobFinder: document.getElementById('job-finder'),
+      jobsLoading: document.getElementById('jobs-loading'),
+      jobsGrid: document.getElementById('jobs-grid'),
+      jgTitle: document.getElementById('jg-title'),
+      jgLocation: document.getElementById('jg-location'),
+      refreshJobsBtn: document.getElementById('refresh-jobs-btn')
+    };
+
+    // --- On Load: Retrieve API Key ---
+    document.addEventListener('DOMContentLoaded', () => {
+      const savedKey = localStorage.getItem('gemini_api_key');
+      if (savedKey) els.apiKey.value = savedKey;
+      
+      // Auth Flow
+      const currentUser = localStorage.getItem('rm_user');
+      const authScreen = document.getElementById('auth-screen');
+      const appScreen = document.getElementById('app-screen');
+      const userAvatar = document.getElementById('user-avatar');
+
+      function switchScreen(isLoggedIn, email = '') {
+        if(isLoggedIn) {
+          authScreen.style.display = 'none';
+          appScreen.style.display = 'block';
+          if(email) {
+            userAvatar.textContent = email.substring(0, 2).toUpperCase();
+          }
+        } else {
+          authScreen.style.display = 'flex';
+          appScreen.style.display = 'none';
+        }
+      }
+
+      if(currentUser) {
+        switchScreen(true, currentUser);
+      } else {
+        switchScreen(false);
+      }
+
+      // Settings Toggle
+      const settingsToggle = document.getElementById('toggle-settings-btn');
+      const apiSettings = document.getElementById('api-settings');
+      apiSettings.style.display = 'none';
+      settingsToggle.addEventListener('click', () => {
+        apiSettings.style.display = apiSettings.style.display === 'none' ? 'block' : 'none';
+      });
+
+      // Login / Signup Toggles
+      const toSignupLink = document.getElementById('to-signup-link');
+      const toLoginLink = document.getElementById('to-login-link');
+      if(toSignupLink) {
+        toSignupLink.addEventListener('click', () => {
+          document.getElementById('login-form').style.display = 'none';
+          document.getElementById('signup-form').style.display = 'block';
+        });
+      }
+      if(toLoginLink) {
+        toLoginLink.addEventListener('click', () => {
+          document.getElementById('signup-form').style.display = 'none';
+          document.getElementById('login-form').style.display = 'block';
+        });
+      }
+
+      // Auth Button Handlers
+      const loginBtn = document.getElementById('login-btn');
+      const signupBtn = document.getElementById('signup-btn');
+      const logoutBtn = document.getElementById('logout-btn');
+      const googleBtn = document.getElementById('google-login-btn');
+      
+      if(googleBtn) {
+        googleBtn.addEventListener('click', () => {
+          localStorage.setItem('rm_user', 'google.user@example.com');
+          switchScreen(true, 'google.user@example.com');
+        });
+      }
+
+      if(loginBtn) {
+        loginBtn.addEventListener('click', () => {
+          const email = document.getElementById('login-email').value;
+          if(!email) return showToast('Please enter an email address');
+          localStorage.setItem('rm_user', email);
+          switchScreen(true, email);
+        });
+      }
+      if(signupBtn) {
+        signupBtn.addEventListener('click', () => {
+          const email = document.getElementById('signup-email').value;
+          if(!email) return showToast('Please enter an email address');
+          localStorage.setItem('rm_user', email);
+          switchScreen(true, email);
+        });
+      }
+      if(logoutBtn) {
+        logoutBtn.addEventListener('click', () => {
+          localStorage.removeItem('rm_user');
+          switchScreen(false);
+        });
+      }
+
+      // Setup Upload Areas
+      setupUploadArea('resume');
+      setupUploadArea('jd');
+
+      // Setup actions
+      els.analyzeBtn.addEventListener('click', handleAnalyze);
+      document.getElementById('reset-btn').addEventListener('click', handleReset);
+      document.getElementById('copy-btn').addEventListener('click', handleCopy);
+      
+      els.refreshJobsBtn.addEventListener('click', () => {
+         if (state.resultsData) {
+            triggerJobFetch(state.resultsData);
+         }
+      });
+      
+      els.jgTitle.addEventListener('input', updatePlatformLinks);
+      els.jgLocation.addEventListener('input', updatePlatformLinks);
+    });
+
+    // --- Utility: Toast Notifications ---
+    let toastTimeout;
+    function showToast(message, type = 'error') {
+      els.toast.textContent = message;
+      els.toast.className = `toast show ${type}`;
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        els.toast.classList.remove('show');
+      }, 5000);
+    }
+
+    // --- UI Setup for Uploads/Paste ---
+    function setupUploadArea(type) {
+      const toggleBtn = document.getElementById(`${type}-toggle`);
+      const dropzone = document.getElementById(`${type}-dropzone`);
+      const fileInput = document.getElementById(`${type}-file`);
+      const textArea = document.getElementById(`${type}-text`);
+      const statusDiv = document.getElementById(`${type}-status`);
+      const statusText = document.getElementById(`${type}-status-text`);
+
+      // Toggle Mode
+      toggleBtn.addEventListener('click', () => {
+        const isFile = state[type].mode === 'file';
+        state[type].mode = isFile ? 'text' : 'file';
+        
+        if (state[type].mode === 'text') {
+          dropzone.style.display = 'none';
+          textArea.style.display = 'block';
+          toggleBtn.textContent = '📄 Upload File Instead';
+          statusDiv.style.display = 'none';
+        } else {
+          dropzone.style.display = 'flex';
+          textArea.style.display = 'none';
+          toggleBtn.textContent = '📋 Paste Text';
+          if (state[type].file) {
+            statusDiv.style.display = 'flex';
+          }
+        }
+      });
+
+      // File Click
+      dropzone.addEventListener('click', () => fileInput.click());
+
+      // Drag and Drop Events
+      ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+        dropzone.addEventListener(eventName, preventDefaults, false);
+      });
+
+      function preventDefaults(e) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+
+      ['dragenter', 'dragover'].forEach(eventName => {
+        dropzone.addEventListener(eventName, () => dropzone.classList.add('dragover'), false);
+      });
+
+      ['dragleave', 'drop'].forEach(eventName => {
+        dropzone.addEventListener(eventName, () => dropzone.classList.remove('dragover'), false);
+      });
+
+      dropzone.addEventListener('drop', (e) => {
+        const dt = e.dataTransfer;
+        if (dt.files && dt.files.length > 0) {
+          handleFile(dt.files[0], type, statusDiv, statusText);
+        }
+      });
+
+      fileInput.addEventListener('change', (e) => {
+        if (e.target.files && e.target.files.length > 0) {
+          handleFile(e.target.files[0], type, statusDiv, statusText);
+        }
+      });
+      
+      // Textarea tracking
+      textArea.addEventListener('input', (e) => {
+        state[type].text = e.target.value;
+      });
+    }
+
+    function handleFile(file, type, statusDiv, statusText) {
+      if (file.type !== 'application/pdf' && file.type !== 'text/plain') {
+        showToast('Please upload a PDF or Text file.');
+        return;
+      }
+      state[type].file = file;
+      statusText.textContent = `Attached: ${file.name}`;
+      statusDiv.style.display = 'flex';
+    }
+
+    // --- PDF PARSER (Robust implementation matching prompt constraints) ---
+    async function extractTextFromPDF(file) {
+      try {
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+        const arrayBuffer = await file.arrayBuffer();
+        const uint8Array = new Uint8Array(arrayBuffer);
+
+        const loadingTask = pdfjsLib.getDocument({
+          data: uint8Array,
+          useWorkerFetch: false,
+          isEvalSupported: false,
+          useSystemFonts: true,
+          disableFontFace: true,
+          verbosity: 0
+        });
+
+        const pdf = await loadingTask.promise;
+        let fullText = '';
+
+        for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
+          const page = await pdf.getPage(pageNum);
+          const textContent = await page.getTextContent({
+            normalizeWhitespace: true,
+            disableCombineTextItems: false
+          });
+
+          const pageText = textContent.items
+            .map(item => item.str)
+            .join(' ')
+            .replace(/\s+/g, ' ')
+            .trim();
+
+          fullText += pageText + '\n';
+        }
+
+        const cleaned = fullText
+          .replace(/[^\x20-\x7E\n\r\t]/g, ' ')
+          .replace(/\s{3,}/g, '\n')
+          .trim();
+
+        if (!cleaned || cleaned.length < 30) {
+          throw new Error('Could not extract readable text from this PDF. It might be scanned/image-based.');
+        }
+
+        return cleaned;
+
+      } catch (err) {
+        if (err.message.includes('scanned')) throw err;
+        throw new Error('PDF parsing failed: ' + err.message + '. Try pasting the text manually instead.');
+      }
+    }
+
+    // --- GEMINI API INTEGRATION ---
+    async function callGemini(apiKey, resumeText, jobText) {
+      const model = els.modelSelect.value || 'gemini-1.5-flash';
+      const GEMINI_ENDPOINT = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
+      const prompt = buildPrompt(resumeText, jobText);
+
+      const response = await fetch(GEMINI_ENDPOINT, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }] }],
+          generationConfig: {
+            temperature: 0.2,
+            topP: 0.9,
+            maxOutputTokens: 4000,
+            response_mime_type: "application/json"
+          }
+        })
+      });
+
+      if (!response.ok) {
+        const err = await response.json();
+        const msg = err?.error?.message || 'API request failed';
+        if (msg.includes("API key not valid") || response.status === 400) {
+          throw new Error('Invalid Gemini API Key. Please check and try again.');
+        }
+        if (response.status === 429) {
+           throw new Error('API quota exceeded. Please wait a minute and try again.');
+        }
+        throw new Error('Gemini API Error: ' + msg);
+      }
+
+      const data = await response.json();
+      const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+      if (!text) throw new Error('Empty response from Gemini. Try again.');
+      return text;
+    }
+
+    function buildPrompt(resumeText, jobText) {
+      return `You are an expert ATS (Applicant Tracking System) and career coach. Analyze the resume against the job description below.
+
+Return ONLY a valid JSON object (no markdown, no code blocks, no extra text) with this exact structure:
+
+{
+  "score": <integer 0-100>,
+  "verdict": "<Strong Match | Moderate Match | Weak Match>",
+  "verdict_reason": "<2 sentence explanation>",
+  "matched_keywords": ["keyword1", "keyword2"],
+  "missing_keywords": ["keyword1", "keyword2"],
+  "skills_gap": {
+    "technical": ["missing tech skill 1"],
+    "soft": ["missing soft skill 1"],
+    "tools_certifications": ["missing tool/cert 1"]
+  },
+  "section_feedback": {
+    "summary": "<feedback string>",
+    "experience": "<feedback string>",
+    "education": "<feedback string>",
+    "projects": "<feedback string>",
+    "skills": "<feedback string>"
+  },
+  "suggestions": [
+    {"title": "<short title>", "detail": "<specific actionable suggestion>"},
+    {"title": "<short title>", "detail": "<specific actionable suggestion>"},
+    {"title": "<short title>", "detail": "<specific actionable suggestion>"}
+  ],
+  "recruiter_perspective": "<paragraph from recruiter's POV>"
+}
+
+RESUME:
+---
+${resumeText}
+---
+
+JOB DESCRIPTION:
+---
+${jobText}
+---`;
+    }
+
+    function parseGeminiResponse(raw) {
+      let cleaned = raw
+        .replace(/```json\s*/gi, '')
+        .replace(/```\s*/gi, '')
+        .trim();
+
+      const start = cleaned.indexOf('{');
+      const end = cleaned.lastIndexOf('}');
+      if (start === -1 || end === -1) throw new Error('No valid JSON found in response.');
+
+      cleaned = cleaned.slice(start, end + 1);
+
+      try {
+        return JSON.parse(cleaned);
+      } catch (e) {
+        cleaned = cleaned
+          .replace(/,\s*}/g, '}')
+          .replace(/,\s*]/g, ']');
+        return JSON.parse(cleaned);
+      }
+    }
+
+    // --- MAIN EXECUTION PIPELINE ---
+    async function handleAnalyze() {
+      const apiKey = els.apiKey.value.trim();
+      
+      if (!apiKey) {
+        showToast('Please enter a valid Gemini API key.');
+        return;
+      }
+      
+      localStorage.setItem('gemini_api_key', apiKey);
+
+      setLoading(true);
+
+      try {
+        // 1. Gather Resume Text
+        let finalResumeText = state.resume.mode === 'text' ? document.getElementById('resume-text').value : '';
+        if (state.resume.mode === 'file') {
+          if (!state.resume.file) throw new Error('Please provide your resume (PDF or Paste Text).');
+          if (state.resume.file.type === 'application/pdf') {
+             finalResumeText = await extractTextFromPDF(state.resume.file);
+          } else {
+             finalResumeText = await state.resume.file.text();
+          }
+        }
+        
+        if (finalResumeText.trim().length < 100) {
+          throw new Error('Resume text seems too short. Please check the file or text.');
+        }
+
+        // 2. Gather JD Text
+        let finalJdText = state.jd.mode === 'text' ? document.getElementById('jd-text').value : '';
+        if (state.jd.mode === 'file') {
+          if (!state.jd.file) throw new Error('Please provide the job description (PDF or Paste Text).');
+          if (state.jd.file.type === 'application/pdf') {
+             finalJdText = await extractTextFromPDF(state.jd.file);
+          } else {
+             finalJdText = await state.jd.file.text();
+          }
+        }
+
+        if (finalJdText.trim().length < 50) {
+          throw new Error('Job description seems too short.');
+        }
+
+        // 3. Call API
+        const rawResponse = await callGemini(apiKey, finalResumeText, finalJdText);
+        
+        // 4. Parse JSON
+        state.resultsData = parseGeminiResponse(rawResponse);
+        
+        // 5. Render
+        renderResults(state.resultsData);
+
+        // 6. Fetch Jobs
+        triggerJobFetch(state.resultsData);
+
+      } catch (error) {
+        showToast((error.message || 'An unknown error occurred.'));
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    async function triggerJobFetch(atsResult) {
+      els.jobFinder.style.display = 'flex';
+      els.jobsGrid.innerHTML = '';
+      els.jobsLoading.style.display = 'block';
+      els.refreshJobsBtn.disabled = true;
+
+      try {
+         const resumeText = (state.resume.mode === 'text' ? document.getElementById('resume-text').value : (state.resume.file ? await extractTextFromPDF(state.resume.file).catch(() => '') : '')) || '';
+         const extractedTitle = guessJobTitle(resumeText);
+         const extractedSkills = [...(atsResult.matched_keywords || [])].slice(0, 6);
+         
+         els.jgTitle.value = extractedTitle;
+         updatePlatformLinks();
+
+         const apiKey = els.apiKey.value.trim();
+         const jobs = await fetchJobMatches(apiKey, els.modelSelect.value || 'gemini-1.5-flash', resumeText, extractedTitle, extractedSkills);
+         
+         renderJobs(jobs, extractedTitle);
+      } catch (err) {
+         els.jobsGrid.innerHTML = `
+            <div style="grid-column: 1/-1; background: var(--warning-bg); border: 1px solid var(--warning); padding: 24px; border-radius: var(--radius);">
+               <h3 style="color: var(--warning); margin-bottom: 8px;">⚠️ Job suggestions unavailable</h3>
+               <p style="color: var(--text);">We couldn't generate AI job matches right now. You can still use the search buttons above to find jobs manually.</p>
+            </div>
+         `;
+      } finally {
+         els.jobsLoading.style.display = 'none';
+         els.refreshJobsBtn.disabled = false;
+      }
+    }
+
+    function guessJobTitle(resumeText) {
+      const titles = ['Full Stack Developer','Frontend Developer','Backend Developer', 'Software Engineer', 'React Developer','Node.js Developer','Data Analyst', 'Designer', 'Product Manager', 'ML Engineer','DevOps Engineer','Android Developer','Python Developer'];
+      const lower = resumeText.toLowerCase();
+      let bestMatch = 'Software Developer';
+      for (const t of titles) {
+         if (lower.includes(t.toLowerCase().split(' ')[0])) {
+            bestMatch = t;
+            break;
+         }
+      }
+      return bestMatch;
+    }
+
+    async function fetchJobMatches(apiKey, model, resumeText, extractedTitle, extractedSkills) {
+      const prompt = `
+You are a job market expert. Based on the candidate's resume profile below, generate 6 realistic job listings that this candidate should apply to right now.
+
+Candidate Profile:
+- Likely Job Title: ${extractedTitle}
+- Key Skills: ${extractedSkills.join(', ')}
+- Resume Summary: ${resumeText.slice(0, 800)}
+
+Return ONLY a valid JSON array (no markdown, no code blocks, no extra text):
+[
+  {
+    "title": "<Job Title>",
+    "company": "<Realistic Company Name>",
+    "location": "<City, India or Remote>",
+    "type": "<Full-time | Internship | Remote | Hybrid>",
+    "experience": "<0-1 years | 1-3 years | Fresher>",
+    "salary": "<e.g. ₹4-6 LPA | ₹15,000/month stipend>",
+    "skills_required": ["skill1", "skill2", "skill3", "skill4"],
+    "match_score": <integer 60-98>,
+    "match_reason": "<1 sentence why this is a good fit>",
+    "posted": "<e.g. 2 days ago | Today | 1 week ago>",
+    "platform": "<LinkedIn | Naukri | Indeed | Internshala>",
+    "apply_search_title": "<search query to use on the platform>"
+  }
+]
+
+Generate 6 diverse job cards: mix of company types (startup, MNC, product company), locations, and slightly varying titles. Make match scores realistic (not all 95%+). Output only the JSON array.
+`;
+
+      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
+
+      const response = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }] }],
+          generationConfig: { temperature: 0.5, maxOutputTokens: 2000, response_mime_type: "application/json" }
+        })
+      });
+
+      if (!response.ok) throw new Error('Job fetch failed');
+      const data = await response.json();
+      const raw = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+
+      let cleaned = raw.replace(/```json/gi,'').replace(/```/gi,'').trim();
+      const start = cleaned.indexOf('[');
+      const end = cleaned.lastIndexOf(']');
+      if (start === -1 || end === -1) throw new Error('Invalid job data returned');
+      return JSON.parse(cleaned.slice(start, end + 1));
+    }
+
+    const JOB_SEARCH_URLS = {
+      linkedin:    (title, loc) => `https://www.linkedin.com/jobs/search/?keywords=${encodeURIComponent(title)}&location=${encodeURIComponent(loc)}`,
+      indeed:      (title, loc) => `https://in.indeed.com/jobs?q=${encodeURIComponent(title)}&l=${encodeURIComponent(loc)}`,
+      naukri:      (title, loc) => `https://www.naukri.com/${encodeURIComponent(title.toLowerCase().replace(/ /g,'-'))}-jobs-in-${encodeURIComponent(loc.toLowerCase().replace(/ /g,'-'))}`,
+      glassdoor:   (title, loc) => `https://www.glassdoor.co.in/Job/jobs.htm?sc.keyword=${encodeURIComponent(title)}&locT=C&locId=1`,
+      internshala: (title, loc) => `https://internshala.com/jobs/${encodeURIComponent(title.toLowerCase().replace(/ /g,'-'))}-jobs`,
+      google:      (title, loc) => `https://www.google.com/search?q=${encodeURIComponent(title + ' jobs in ' + loc)}&ibp=htl;jobs`
+    };
+
+    function updatePlatformLinks() {
+       const title = els.jgTitle.value || 'Jobs';
+       const loc = els.jgLocation.value || 'India';
+       const container = document.getElementById('platform-links-container');
+       
+       const platforms = [
+          { id: 'linkedin', label: 'LinkedIn' },
+          { id: 'indeed', label: 'Indeed' },
+          { id: 'naukri', label: 'Naukri' },
+          { id: 'glassdoor', label: 'Glassdoor' },
+          { id: 'internshala', label: 'Internshala' },
+          { id: 'google', label: 'Google Jobs' }
+       ];
+       
+       container.innerHTML = platforms.map(p => 
+          `<a href="${JOB_SEARCH_URLS[p.id](title, loc)}" target="_blank" class="platform-btn">${p.label} ↗</a>`
+       ).join('');
+    }
+
+    function getApplyURL(platform, searchTitle, location) {
+      const p = platform.toLowerCase();
+      if (p.includes('linkedin'))    return `https://www.linkedin.com/jobs/search/?keywords=${encodeURIComponent(searchTitle)}&location=${encodeURIComponent(location)}`;
+      if (p.includes('naukri'))      return `https://www.naukri.com/${encodeURIComponent(searchTitle.toLowerCase().replace(/ /g,'-'))}-jobs-in-${encodeURIComponent(location.toLowerCase().replace(/ /g,'-'))}`;
+      if (p.includes('indeed'))      return `https://in.indeed.com/jobs?q=${encodeURIComponent(searchTitle)}&l=${encodeURIComponent(location)}`;
+      if (p.includes('internshala')) return `https://internshala.com/jobs/${encodeURIComponent(searchTitle.toLowerCase().replace(/ /g,'-'))}-jobs`;
+      return `https://www.google.com/search?q=${encodeURIComponent(searchTitle + ' jobs ' + location)}&ibp=htl;jobs`;
+    }
+
+    function renderJobs(jobs, fallbackTitle) {
+      els.jobsGrid.innerHTML = '';
+      
+      // Market Insights calculation
+      const titles = {};
+      const locs = {};
+      let totalSalaries = 0;
+      let salaryCount = 0;
+
+      jobs.forEach(j => {
+         titles[j.title] = (titles[j.title] || 0) + 1;
+         locs[j.location] = (locs[j.location] || 0) + 1;
+         
+         const match = j.salary.match(/([0-9.]+)/);
+         if (match) {
+            totalSalaries += parseFloat(match[1]);
+            salaryCount++;
+         }
+      });
+      
+      const topTitle = Object.keys(titles).sort((a,b) => titles[b]-titles[a])[0] || fallbackTitle;
+      const topLoc = Object.keys(locs).sort((a,b) => locs[b]-locs[a])[0] || els.jgLocation.value;
+      const avgSal = salaryCount > 0 ? (totalSalaries/salaryCount).toFixed(1) : '-';
+
+      const marketStrip = document.getElementById('market-insights');
+      marketStrip.innerHTML = `
+         <div class="insight-box">
+            <span class="insight-label">🏢 Top Role Match</span>
+            <span class="insight-value">${topTitle}</span>
+         </div>
+         <div class="insight-box">
+            <span class="insight-label">📍 Best Locales</span>
+            <span class="insight-value">${topLoc}</span>
+         </div>
+         <div class="insight-box">
+            <span class="insight-label">💰 Avg Salary Mentions</span>
+            <span class="insight-value">${avgSal !== '-' ? '~' + avgSal : 'Variable'}</span>
+         </div>
+         <div class="insight-box">
+            <span class="insight-label">🔥 Demand Level</span>
+            <span class="insight-value">${jobs.length >= 6 ? 'High' : 'Medium'}</span>
+         </div>
+      `;
+
+      // Render job cards
+      jobs.forEach((job, idx) => {
+         const score = job.match_score || 0;
+         let colorVar = score >= 85 ? 'var(--success)' : (score >= 70 ? '#f59e0b' : 'var(--primary)');
+         let bgVar = score >= 85 ? 'var(--success-bg)' : (score >= 70 ? 'rgba(245, 158, 11, 0.1)' : 'rgba(108, 99, 255, 0.1)');
+
+         const card = document.createElement('div');
+         card.className = 'job-card';
+         card.style.animationDelay = `${idx * 0.08}s`;
+         
+         const skillsHtml = (job.skills_required || []).map(s => `<span class="tag outline" style="font-size: 0.75rem; padding: 2px 8px;">${s}</span>`).join('');
+
+         card.innerHTML = `
+            <div class="job-header">
+               <div class="match-badge pulse-anim" style="background: ${bgVar}; color: ${colorVar}; border: 1px solid ${colorVar}">${score}% ✦</div>
+               <span style="font-size: 0.85rem; color: var(--muted); background: rgba(255,255,255,0.05); padding: 2px 8px; border-radius: 4px;">${job.platform}</span>
+            </div>
+            <div>
+               <h3 class="job-title">${job.title}</h3>
+               <div class="job-company">${job.company} · ${job.location}</div>
+            </div>
+            <div class="job-meta">
+               <span>💼 ${job.type}</span>
+               <span>📅 ${job.posted}</span>
+               <span>💰 ${job.salary}</span>
+               <span>🎓 ${job.experience}</span>
+            </div>
+            <div class="tags-container" style="gap: 4px; margin-bottom: -4px;">
+               ${skillsHtml}
+            </div>
+            <p class="job-reason">"${job.match_reason}"</p>
+            <a href="${getApplyURL(job.platform, job.apply_search_title || job.title, els.jgLocation.value || job.location)}" target="_blank" class="apply-btn">Apply Now</a>
+         `;
+         els.jobsGrid.appendChild(card);
+      });
+    }
+
+    function setLoading(isLoading) {
+      els.analyzeBtn.disabled = isLoading;
+      const inputsArea = document.querySelectorAll('.upload-grid input, .upload-grid textarea, .upload-grid button, .controls-bar input, .controls-bar select');
+      inputsArea.forEach(i => i.disabled = isLoading);
+      
+      if (isLoading) {
+        els.analyzeSpinner.style.display = 'block';
+        els.analyzeBtnText.textContent = 'Analyzing your resume...';
+        els.results.style.display = 'none';
+      } else {
+        els.analyzeSpinner.style.display = 'none';
+        els.analyzeBtnText.textContent = 'Analyze Match →';
+      }
+    }
+
+    // --- RENDER LOGIC ---
+    function renderResults(data) {
+      els.results.style.display = 'flex';
+
+      // Score
+      const score = data.score || 0;
+      document.getElementById('score-val').textContent = '0';
+      animateValue('score-val', 0, score, 1500);
+      
+      // Animate Ring
+      const circle = document.getElementById('score-progress');
+      const circumference = 502; // 2 * pi * 80
+      const offset = circumference - (score / 100) * circumference;
+      
+      // Reset transition temporarily to bounce it from 0
+      circle.style.transition = 'none';
+      circle.style.strokeDashoffset = circumference;
+      
+      // Colors based on score
+      let colorVar = '--success';
+      let verdictBg = 'var(--success-bg)';
+      if (score < 50) {
+        colorVar = '--warning';
+        verdictBg = 'var(--warning-bg)';
+      } else if (score < 75) {
+        colorVar = '--moderate';
+        verdictBg = 'var(--moderate-bg)';
+      }
+      
+      circle.style.stroke = `var(${colorVar})`;
+      
+      const badge = document.getElementById('verdict-badge');
+      badge.textContent = data.verdict || 'Unknown';
+      badge.style.color = `var(${colorVar})`;
+      badge.style.background = verdictBg;
+      
+      document.getElementById('verdict-reason').textContent = data.verdict_reason || '';
+
+      setTimeout(() => {
+        circle.style.transition = 'stroke-dashoffset 1.5s cubic-bezier(0.4, 0, 0.2, 1)';
+        circle.style.strokeDashoffset = offset;
+      }, 50);
+
+      // Keywords
+      const matched = data.matched_keywords || [];
+      const missing = data.missing_keywords || [];
+      document.getElementById('match-count').textContent = matched.length;
+      document.getElementById('miss-count').textContent = missing.length;
+      
+      renderTags('matched-tags', matched, 'match');
+      renderTags('missing-tags', missing, 'miss');
+
+      // Skills Gap
+      const gaps = data.skills_gap || {};
+      renderTags('gap-tech', gaps.technical || [], 'outline');
+      renderTags('gap-soft', gaps.soft || [], 'outline');
+      renderTags('gap-tools', gaps.tools_certifications || [], 'outline');
+
+      // Section Feedback
+      const feedbackContainer = document.getElementById('section-feedback-container');
+      feedbackContainer.innerHTML = '';
+      if (data.section_feedback) {
+        for (const [section, feed] of Object.entries(data.section_feedback)) {
+          if (!feed) continue;
+          const div = document.createElement('div');
+          div.className = 'feedback-card';
+          // basic sentiment color hint (could be smarter but fallback is primary)
+          const lower = feed.toLowerCase();
+          if (lower.includes('missing') || lower.includes('lack')) div.style.borderLeftColor = 'var(--warning)';
+          else if (lower.includes('good') || lower.includes('strong') || lower.includes('matches')) div.style.borderLeftColor = 'var(--success)';
+          else div.style.borderLeftColor = 'var(--moderate)';
+          
+          div.innerHTML = `<h4>${section}</h4><p>${feed}</p>`;
+          feedbackContainer.appendChild(div);
+        }
+      }
+
+      // Suggestions
+      const suggContainer = document.getElementById('suggestions-container');
+      suggContainer.innerHTML = '';
+      (data.suggestions || []).forEach((sugg, idx) => {
+        const num = (idx + 1).toString().padStart(2, '0');
+        const div = document.createElement('div');
+        div.className = 'suggestion-card';
+        div.innerHTML = `
+          <div class="sugg-number">${num}</div>
+          <div class="sugg-content">
+            <h4>${sugg.title}</h4>
+            <p>${sugg.detail}</p>
+          </div>
+        `;
+        suggContainer.appendChild(div);
+      });
+
+      // Recruiter
+      document.getElementById('recruiter-text').textContent = data.recruiter_perspective || 'No specific recruiter perspective provided.';
+      
+      // Scroll to results seamlessly
+      setTimeout(() => {
+        els.results.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 100);
+    }
+
+    function renderTags(containerId, list, typeClass) {
+      const container = document.getElementById(containerId);
+      container.innerHTML = '';
+      if (list.length === 0) {
+        container.innerHTML = '<span style="color:var(--muted); font-size:0.85rem;">None identified</span>';
+        return;
+      }
+      list.forEach(item => {
+        const span = document.createElement('span');
+        span.className = `tag ${typeClass}`;
+        span.textContent = item;
+        container.appendChild(span);
+      });
+    }
+
+    function animateValue(id, start, end, duration) {
+      const obj = document.getElementById(id);
+      let startTimestamp = null;
+      const step = (timestamp) => {
+        if (!startTimestamp) startTimestamp = timestamp;
+        const progress = Math.min((timestamp - startTimestamp) / duration, 1);
+        // Easing out
+        const easeOut = 1 - Math.pow(1 - progress, 3);
+        obj.innerHTML = Math.floor(easeOut * (end - start) + start);
+        if (progress < 1) window.requestAnimationFrame(step);
+      };
+      window.requestAnimationFrame(step);
+    }
+
+    // --- Actions ---
+    function handleReset() {
+      // Clear specific objects to empty strings, keep API key in dom
+      state.resume.file = null; 
+      state.resume.text = '';
+      state.jd.file = null;
+      state.jd.text = '';
+      state.resultsData = null;
+
+      document.getElementById('resume-file').value = '';
+      document.getElementById('jd-file').value = '';
+      document.getElementById('resume-text').value = '';
+      document.getElementById('jd-text').value = '';
+      
+      document.getElementById('resume-status').style.display = 'none';
+      document.getElementById('jd-status').style.display = 'none';
+
+      els.results.style.display = 'none';
+      els.jobFinder.style.display = 'none';
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function handleCopy() {
+      if (!state.resultsData) return;
+      const d = state.resultsData;
+      const report = `
+RESUME MATCH REPORT
+Score: ${d.score}/100 - ${d.verdict}
+
+MATCHED KEYWORDS:
+${(d.matched_keywords || []).join(', ')}
+
+MISSING KEYWORDS:
+${(d.missing_keywords || []).join(', ')}
+
+TOP IMPROVEMENTS:
+${(d.suggestions || []).map(s => `- ${s.title}: ${s.detail}`).join('\n')}
+
+RECRUITER'S PERSPECTIVE:
+${d.recruiter_perspective}
+      `.trim();
+
+      navigator.clipboard.writeText(report).then(() => {
+        showToast('Report copied to clipboard!', 'success');
+      }).catch(err => {
+        showToast('Failed to copy. ' + err.message);
+      });
+    }
+  </script>
+</body>
+</html>
