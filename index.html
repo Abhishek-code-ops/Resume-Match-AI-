@@ -657,13 +657,17 @@
       function switchScreen(isLoggedIn, email = '') {
         if(isLoggedIn) {
           authScreen.style.display = 'none';
-          appScreen.style.display = 'block';
+          authScreen.classList.add('hidden');
+          appScreen.style.display = 'flex'; // #app-screen uses flex-direction
+          setTimeout(() => appScreen.classList.add('visible'), 50); // allow display transition
           if(email) {
             userAvatar.textContent = email.substring(0, 2).toUpperCase();
           }
         } else {
-          authScreen.style.display = 'flex';
           appScreen.style.display = 'none';
+          appScreen.classList.remove('visible');
+          authScreen.style.display = 'flex';
+          setTimeout(() => authScreen.classList.remove('hidden'), 50);
         }
       }
 
