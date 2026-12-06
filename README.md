@@ -22,8 +22,8 @@ ResumeMatch AI parses uploaded PDF resumes directly in the browser using `pdf.js
 
 ```bash
 # 1. Clone the repository
-git clone https://github.com/Abhishek-code-ops/Resume-Match-AI-.git
-cd Resume-Match-AI-
+git clone https://github.com/Abhishek-code-ops/Resume-Match-AI.git
+cd Resume-Match-AI
 
 # 2. Install dependencies
 npm install
